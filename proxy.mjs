@@ -17,6 +17,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +29,7 @@ const ALLOWED_HOSTS = new Set([
   'gea.esac.esa.int',                   // ESA Gaia archive
   'exoplanetarchive.ipac.caltech.edu',  // NASA Exoplanet Archive (NASA/IPAC)
   'api.nasa.gov',                       // NASA open APIs (APOD)
+  'celestrak.org',                      // CelesTrak orbit data (space stations)
 ]);
 
 // Small server-side safety net: at most N requests per host per minute.
@@ -40,7 +42,7 @@ const cache = new Map(); // url -> { time, status, type, body }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
                '.css': 'text/css', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8',
-               '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+               '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 async function handleProxy(req, res, target) {
   let url;
@@ -57,7 +59,7 @@ async function handleProxy(req, res, target) {
 
   try {
     const upstream = await fetch(url, {
-      headers: { 'User-Agent': 'MilkyWayExplorer/1.0 (educational; local proxy)', Accept: 'application/json, */*' },
+      headers: { 'User-Agent': 'MilkyWayExplorer/1.0 (educational; local proxy)', Accept: 'application/json, text/plain, */*' },
       signal: AbortSignal.timeout(30000),
     });
     const body = Buffer.from(await upstream.arrayBuffer());
@@ -88,8 +90,11 @@ const server = http.createServer(async (req, res) => {
   const file = normalize(join(ROOT, rel));
   if (!file.startsWith(ROOT)) return send(res, 403, 'Forbidden');
   try {
-    const data = await readFile(file);
-    send(res, 200, data, MIME[extname(file)] || 'application/octet-stream');
+    let data = await readFile(file);
+    const type = MIME[extname(file)] || 'application/octet-stream', extra = { 'Cache-Control': 'public, max-age=3600' };
+    // compress text files (the star catalogue shrinks from ~940 KB to ~300 KB)
+    if (/text|json|javascript/.test(type) && /gzip/.test(req.headers['accept-encoding'] || '') && data.length > 1024) { data = gzipSync(data); extra['Content-Encoding'] = 'gzip'; extra.Vary = 'Accept-Encoding'; }
+    send(res, 200, data, type, extra);
   } catch { send(res, 404, 'Not found'); }
 });
 
