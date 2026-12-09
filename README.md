@@ -56,6 +56,7 @@ galaxy-explorer/
 │   └── messier.json          110 Messier objects
 ├── tools/build_data.py   rebuilds the data/ files from the original catalogues
 ├── proxy.mjs             small server + API proxy (Node 18+, no dependencies, gzip)
+├── start.sh              starts or restarts the server in the background and checks it
 └── README.md
 ```
 
@@ -68,15 +69,17 @@ PORT=3000 node proxy.mjs      # any other port
 
 The page must be opened through a web server, not by double-clicking `index.html`. `proxy.mjs` is that server. It also compresses the star catalogue (from about 940 KB to about 350 KB) and lets the page reach archives that block direct browser requests.
 
-### Updating the copy on your InstaBox machine
+### Running and updating it on your InstaBox machine
 
-Replace everything in your repository with this folder. Make sure the new `data/` and `tools/` folders are included. Then, on the machine:
+Start it, or restart it after an update, with the included script. It stops any old copy, starts the server in the background so it keeps running after you close the terminal, and checks that it answers:
 
 ```bash
-cd /data/galaxy-explorer
-git pull
-docker restart galaxy
+cd ~/galaxy-explorer
+git pull          # only when you have pushed new files
+bash start.sh     # prints ✅ when the site is up (port 3000; use PORT=8080 bash start.sh for another port)
 ```
+
+If the page says **"Nothing is listening on this port"**, the machine is on but the server isn't running, for example after the machine was stopped. Run `bash start.sh` again.
 
 The server tells browsers to check for a newer copy of every file each time the page opens. A normal reload therefore always shows the latest version: when a file hasn't changed, the browser gets a quick "not modified" answer and doesn't download it again. When you change the scripts or styles, also raise the `?v=` number in `index.html` and in the `import` lines of `js/*.js`. That makes browsers holding very old copies fetch fresh ones.
 
