@@ -92,20 +92,22 @@ python3 tools/build_data.py /path/to/that/folder
 ## For students and teachers
 
 - **Begin the journey:** the 20-second intro flight. **Skip intro** goes straight in. Either way, the intro only shows on the first visit. Add `?intro` to the address to see it again.
-- **Explore drawer (left):**
-  - search, or pick a category: planets and moons, stars, constellations, star clusters, nebulae, black holes and pulsars, or other galaxies
-  - click any name to fly there and open its card
+- **Screen layout:** the 3D view fills the screen. Everything else is in a few places:
+  - **Top bar:** where you are (Universe › Milky Way › …), search, Simple / Detailed, language and help.
+  - **Tool rail (left; along the bottom on phones):** 🔭 Explore, 👁️ Show, ⏳ Time, ▶️ Tour, 🏆 Quiz, 📡 Data. Only one panel opens at a time, and `Esc` or a click on empty space closes it.
+  - **Bottom:** play/pause with the date, and the Galaxy / Solar System / Earth switch.
+- **Explore panel:** search, or pick a category: planets and moons, stars, constellations, star clusters, nebulae, black holes and pulsars, or other galaxies. Click any name to fly there and open its card.
 - **Object card (right):**
   - a picture, a short explanation and a fun fact
   - easy comparisons such as "11 × as wide as Earth"
   - for stars: temperature, colour, brightness, speed and how long ago the light you see left the star
   - **Read aloud** speaks the card
   - **Detailed** mode (top bar) adds extra rows and the English science notes
-- **Layer switches:** constellation lines, star names, deep-sky objects, distance rings, glow effects, orbits, moons, belts and real sizes.
-- **Time controls:**
+- **Show panel:** on/off switches for constellation lines (they switch on by themselves when you pick a constellation or "See the sky from Earth"), star names, deep-sky objects, distance rings, glow effects, orbits, moons, belts and real sizes.
+- **Time panel** (or click the date):
   - play, reverse and speed, from real time to millions of years per second
   - a slider covering ±1 billion years, and a year box
-  - type 2061 to see Halley's Comet return, or −50000 to see the constellations change shape
+  - one-click jumps: 2061 (Halley's Comet returns), −50,000 and +100,000 (watch the constellations change shape)
 - **Earth view tabs:** Explore, Directions, Flights, Space stations, Map layers.
 - **Keyboard:**
 

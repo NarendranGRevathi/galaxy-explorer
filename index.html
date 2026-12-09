@@ -36,29 +36,72 @@
   <div class="brand glass"><span class="logo" aria-hidden="true"></span><span class="bt" data-i18n="appTitle">Milky Way Explorer</span></div>
   <nav id="crumbs" class="glass" aria-label="Where you are"></nav>
   <span class="spacer"></span>
+  <div class="searchbox glass" role="search">
+    <span class="sicon" aria-hidden="true">🔍</span><label for="search" class="sr-only" data-i18n="hk_search">Search</label>
+    <input id="search" type="search" data-i18n-ph="searchPh" autocomplete="off" aria-controls="drawer">
+    <kbd class="skey" aria-hidden="true">/</kbd>
+  </div>
   <div class="glass tools">
     <div class="seg" role="group" data-i18n-tip="modeTip">
       <button class="btn small" id="modeSimple" aria-pressed="true" data-i18n="modeSimple">Simple</button>
       <button class="btn small" id="modeDetailed" aria-pressed="false" data-i18n="modeDetailed">Detailed</button>
     </div>
     <label class="langpick"><span aria-hidden="true">🌐</span><span class="sr-only" data-i18n="language">Language</span><select id="langSel"></select></label>
-    <button class="btn small" id="quizBtn">🏆 <span data-i18n="quiz">Quiz</span></button>
-    <button class="btn small" id="dataBtn">📡 <span id="dataSummary" class="badge loading">…</span></button>
     <button class="btn small icon" id="helpBtn" data-i18n-label="help" data-i18n-tip="help">?</button>
   </div>
 </header>
 
-<button id="drawerToggle" class="glass fab" aria-controls="drawer" aria-expanded="true">☰ <span data-i18n="explore">Explore</span></button>
-<nav id="drawer" class="glass" aria-label="Explore">
+<!-- Tool rail: each button opens one panel; only one panel is open at a time -->
+<nav id="rail" class="glass" aria-label="Tools">
+  <button class="rbtn" id="drawerToggle" data-panel="drawer" aria-controls="drawer" aria-expanded="false"><span class="ri" aria-hidden="true">🔭</span><span class="rl" data-i18n="explore">Explore</span></button>
+  <button class="rbtn space-only" id="layersBtn" data-panel="layersPanel" aria-controls="layersPanel" aria-expanded="false"><span class="ri" aria-hidden="true">👁️</span><span class="rl" data-i18n="layers">Show</span></button>
+  <button class="rbtn space-only" id="timeBtn" data-panel="timePanel" aria-controls="timePanel" aria-expanded="false"><span class="ri" aria-hidden="true">⏳</span><span class="rl" data-i18n="rl_time">Time</span></button>
+  <span class="rsep" aria-hidden="true"></span>
+  <button class="rbtn" id="tourBtn"><span class="ri" aria-hidden="true">▶️</span><span class="rl" data-i18n="rl_tour">Tour</span></button>
+  <button class="rbtn" id="quizBtn"><span class="ri" aria-hidden="true">🏆</span><span class="rl" data-i18n="quiz">Quiz</span></button>
+  <button class="rbtn" id="dataBtn"><span class="ri" aria-hidden="true">📡</span><span class="rl"><span id="dataSummary" class="badge loading">…</span></span></button>
+</nav>
+
+<nav id="drawer" class="glass panel closed" aria-label="Explore">
+  <div class="phead"><h2 data-i18n="explore">Explore</h2><button class="btn icon pclose" data-close data-i18n-label="close">✕</button></div>
   <div class="dhead">
-    <h2 data-i18n="explore">Explore</h2>
-    <div class="searchbox"><span aria-hidden="true">🔍</span><label for="search" class="sr-only" data-i18n="hk_search">Search</label>
-      <input id="search" type="search" data-i18n-ph="searchPh" autocomplete="off"></div>
     <div id="cats" class="cats" role="group"></div>
     <p id="listInfo" class="muted small"></p>
   </div>
   <ul id="objList"></ul>
 </nav>
+
+<section id="layersPanel" class="glass panel closed" aria-label="Show">
+  <div class="phead"><h2 data-i18n="layers">Show</h2><button class="btn icon pclose" data-close data-i18n-label="close">✕</button></div>
+  <div id="layerChips"></div>
+</section>
+
+<section id="timePanel" class="glass panel closed" aria-label="Time">
+  <div class="phead"><h2 data-i18n="rl_time">Time</h2><button class="btn icon pclose" data-close data-i18n-label="close">✕</button></div>
+  <p class="hint" data-i18n="tp_hint"></p>
+  <div class="trow">
+    <button class="btn icon" id="revBtn" aria-pressed="false" data-i18n-label="reverse" data-i18n-tip="reverse">⏪</button>
+    <label class="sr-only" for="speedSel" data-i18n="speedTip">Speed</label>
+    <select id="speedSel" data-i18n-tip="speedTip"></select>
+  </div>
+  <div class="sliderwrap">
+    <label class="sr-only" for="timeSlider" data-i18n="sliderTip">Time</label>
+    <input id="timeSlider" type="range" min="-1000" max="1000" step="1" value="0" data-i18n-tip="sliderTip">
+    <div class="tickrow" aria-hidden="true"><span>−10⁹</span><span>−10³</span><span>0</span><span>+10³</span><span>+10⁹</span></div>
+  </div>
+  <div class="trow">
+    <label for="yearInput" class="sr-only" data-i18n="yearPh">Year</label>
+    <input id="yearInput" type="number" step="1" data-i18n-ph="yearPh" data-i18n-tip="yearTip">
+    <button class="btn" id="goYear" data-i18n="go">Go</button>
+  </div>
+  <div class="trow quick">
+    <button class="chip" data-year="2061">☄️ 2061</button>
+    <button class="chip" data-year="-50000">🌌 −50,000</button>
+    <button class="chip" data-year="100000">🔭 +100,000</button>
+  </div>
+  <button class="btn live wide" id="nowBtn" data-i18n-tip="nowTip"><span class="pulse" aria-hidden="true"></span><span data-i18n="nowLive">Now (live)</span></button>
+</section>
+
 <aside id="earthPanel" class="glass" hidden aria-label="Earth"></aside>
 
 <aside id="details" class="glass" hidden aria-labelledby="detTitle" tabindex="-1">
@@ -66,49 +109,36 @@
   <div id="detBody"></div>
 </aside>
 
-<div id="layerChips" class="glass"></div>
 <div id="hud" aria-live="off"><span class="ruler" aria-hidden="true"></span><span id="hudText"></span>
   <button id="scaleMore" class="linkish" data-i18n="learnWhy">Learn why</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <section id="tour" class="glass" hidden aria-label="Guided tour" aria-live="polite">
   <div class="tourbar"><span id="tourBar"></span></div>
-  <div class="tourhead"><h3 id="tourTitle"></h3><span class="prog" id="tourProg"></span></div>
-  <p id="tourText"></p>
-  <p id="tourNoVoice" class="hint" hidden data-i18n="noVoice"></p>
-  <div class="row">
-    <button class="btn" id="tourPrev">◀ <span data-i18n="tourBack">Back</span></button>
+  <div class="tourrow">
+    <div class="tourhead"><span class="prog" id="tourProg"></span><h3 id="tourTitle"></h3></div>
+    <p id="tourText" class="sr-only"></p>
+    <button class="btn icon" id="tourPrev" data-i18n-label="tourBack" data-i18n-tip="tourBack">◀</button>
     <button class="btn" id="tourPause" aria-pressed="false"></button>
     <button class="btn primary" id="tourNext"><span data-i18n="tourNext">Next</span> ▶</button>
     <button class="btn icon" id="tourVoice" aria-pressed="true"></button>
-    <button class="btn ghost" id="tourStop" data-i18n="tourEnd">End tour</button>
+    <button class="btn icon ghost" id="tourStop" data-i18n-label="tourEnd" data-i18n-tip="tourEnd">✕</button>
   </div>
+  <p id="tourNoVoice" class="hint" hidden data-i18n="noVoice"></p>
 </section>
 
-<footer id="dock" class="glass" aria-label="Views and time">
-  <div class="views" role="group" aria-label="Views">
+<footer id="dock" aria-label="Views and time">
+  <div class="timechip glass">
+    <button class="btn icon round" id="playBtn" aria-label="Pause"></button>
+    <button id="simDate" class="datebtn" aria-controls="timePanel" data-i18n-tip="tp_open"><span id="simDateMain">—</span><small id="simDateSub"></small></button>
+  </div>
+  <div class="views glass" role="group" aria-label="Views">
     <span id="dockInd" aria-hidden="true"></span>
     <button class="vbtn" id="view-galaxy" aria-pressed="true"><span class="vi" aria-hidden="true">🌌</span><span data-i18n="viewGalaxy">Galaxy</span></button>
     <button class="vbtn" id="view-solar" aria-pressed="false"><span class="vi" aria-hidden="true">☀️</span><span data-i18n="viewSolar">Solar System</span></button>
     <button class="vbtn" id="view-earth" aria-pressed="false"><span class="vi" aria-hidden="true">🌍</span><span data-i18n="viewEarth">Earth</span></button>
   </div>
-  <button class="btn accent tourbtn" id="tourBtn">▶ <span data-i18n="tour">Guided tour</span></button>
-  <div class="timectl" aria-label="Time">
-    <button class="btn icon round" id="playBtn" aria-label="Pause"></button>
-    <button class="btn icon" id="revBtn" aria-pressed="false" data-i18n-label="reverse" data-i18n-tip="reverse">⏪</button>
-    <label class="sr-only" for="speedSel" data-i18n="speedTip">Speed</label>
-    <select id="speedSel" data-i18n-tip="speedTip"></select>
-    <div id="simDate"><span id="simDateMain">—</span><small id="simDateSub"></small></div>
-    <div class="sliderwrap">
-      <label class="sr-only" for="timeSlider" data-i18n="sliderTip">Time</label>
-      <input id="timeSlider" type="range" min="-1000" max="1000" step="1" value="0" data-i18n-tip="sliderTip">
-      <div class="tickrow" aria-hidden="true"><span>−10⁹</span><span>−10³</span><span>0</span><span>+10³</span><span>+10⁹</span></div>
-    </div>
-    <label for="yearInput" class="sr-only" data-i18n="yearPh">Year</label>
-    <input id="yearInput" type="number" step="1" data-i18n-ph="yearPh" data-i18n-tip="yearTip">
-    <button class="btn" id="goYear" data-i18n="go">Go</button>
-    <button class="btn live" id="nowBtn" data-i18n-tip="nowTip"><span class="pulse" aria-hidden="true"></span><span data-i18n="nowLive">Now (live)</span></button>
-  </div>
+  <span class="dockspacer"></span>
 </footer>
 
 <div id="intro">

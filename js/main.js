@@ -560,7 +560,7 @@ const Scene = {
   renderer: null, post: null, view: 'galaxy', controls: null,
   galaxy: { scene: null, camera: null, target: new THREE.Vector3(), particles: null, dust: null, sky: null, sprites: {}, regions: [], guides: [], galaxyMeshes: [], nebulaGlows: [], mwDisk: null },
   solar: { scene: null, camera: null, target: new THREE.Vector3(), bodies: {}, orbits: {}, moonOrbits: {}, sprites: {}, regions: [], realSizes: false, belts: [], tail: null },
-  layers: { constellations: true, starnames: true, grid: true, deepsky: true, orbits: true, moons: true, belts: true, effects: true },
+  layers: { constellations: false, starnames: true, grid: true, deepsky: true, orbits: true, moons: true, belts: true, effects: true },
   selRing: { galaxy: null, solar: null }, time: 0, frame: null,
 
   init(container) {
@@ -1136,7 +1136,7 @@ const UI = {
       if (e.key === 'Enter') { const first = $('objList').querySelector('button[data-id]'); if (first) select(first.dataset.id, { fly: true }); }
       if (e.key === 'ArrowDown') { e.preventDefault(); $('objList').querySelector('button[data-id]')?.focus(); }
     });
-    $('objList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { select(b.dataset.id, { fly: true }); if (innerWidth < 820) openDrawer(false); } });
+    $('objList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { select(b.dataset.id, { fly: true }); if (innerWidth < 1100) Panels.close(); } });
     $('objList').addEventListener('keydown', e => {
       const btns = [...$('objList').querySelectorAll('button[data-id]')], i = btns.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' && i < btns.length - 1) { e.preventDefault(); btns[i + 1].focus(); }
@@ -1291,6 +1291,7 @@ function select(id, { fly = false, quiet = false } = {}) {
   const o = byId[id]; if (!o) return;
   if (!o.views.includes(State.view)) { setView(o.views[0], { animate: true }).then(() => { State.selected = id; renderDetails(); UI.renderList(); if (fly) flyTo(id); }); return; }
   State.selected = id;
+  if (o.type === 'constellation' && !Scene.layers.constellations) { Scene.layers.constellations = true; renderLayerChips(); }
   renderDetails(); UI.renderList();
   if (fly) flyTo(id);
   if (!quiet) announce(`${nameOf(o)}. ${typeOf(o)}.`);
@@ -1381,7 +1382,7 @@ async function setView(view, { animate = false } = {}) {
     document.body.classList.toggle('earthmode', isEarth);
     document.body.dataset.view = view;
     $('viewport').hidden = isEarth; $('labels').hidden = isEarth;
-    if (isEarth) { $('details').hidden = true; Earth.show(); }
+    if (isEarth) { $('details').hidden = true; Panels.close(); Earth.show(); }
     else {
       Earth.hide(); Scene.setView(view);
       if (anim && view === 'solar') { Scene.solar.camera.position.set(0, 140, 170); Scene.controls.target.set(0, 0, 0); }
@@ -1490,6 +1491,7 @@ function updateHud() {
   const cam = Scene.cur.camera, d = cam.position.distanceTo(Scene.controls.target);
   const w = 2 * d * Math.tan(cam.fov * DEG / 2) * cam.aspect;
   let txt;
+  if (view === 'galaxy' && w * LY_PER_PC < 1) { $('hud').hidden = true; return; }  // standing at the Sun looking at the sky: no scale
   if (view === 'galaxy') { const ly = w * LY_PER_PC; txt = ly > 1e6 ? t('u_mly', { x: num(ly / 1e6, ly < 1e7 ? 1 : 0) }) : t('u_ly', { x: fmtLy(ly) }); }
   else txt = w > 0.5 ? t('u_au', { x: num(w, w < 10 ? 1 : 0) }) : t('u_km', { x: num(Math.round(w * 1.496e8 / 1000) * 1000) });
   const s = t('hudWidth', { x: txt }); if ($('hudText').textContent !== s) $('hudText').textContent = s;
@@ -1512,9 +1514,9 @@ function renderLayerChips() {
   const L = Scene.layers;
   const list = view === 'galaxy' ? [['constellations', 'ly_constellations'], ['starnames', 'ly_starnames'], ['deepsky', 'ly_deepsky'], ['grid', 'ly_grid'], ['effects', 'ly_effects']]
     : [['orbits', 'ly_orbits'], ['moons', 'ly_moons'], ['belts', 'ly_belts'], ['realSizes', 'realSizes'], ['effects', 'ly_effects']];
-  $('layerChips').innerHTML = `<span class="lc-title">${t('layers')}</span>` + list.map(([k, key]) =>
-    `<button class="chip" data-layer="${k}" aria-pressed="${k === 'realSizes' ? Scene.solar.realSizes : !!L[k]}">${t(key)}</button>`).join('') +
-    (view === 'galaxy' ? `<button class="chip accent" id="skyBtn">🔭 ${t('skyFromEarth')}</button>` : '');
+  $('layerChips').innerHTML = list.map(([k, key]) =>
+    `<button class="toggle" data-layer="${k}" aria-pressed="${k === 'realSizes' ? Scene.solar.realSizes : !!L[k]}"><span>${t(key)}</span><i class="sw" aria-hidden="true"></i></button>`).join('') +
+    (view === 'galaxy' ? `<button class="btn accent wide" id="skyBtn">🔭 ${t('skyFromEarth')}</button>` : '');
   $('layerChips').querySelectorAll('[data-layer]').forEach(b => b.onclick = () => {
     const k = b.dataset.layer;
     if (k === 'realSizes') { Scene.solar.realSizes = !Scene.solar.realSizes; Scene.applySizes(); }
@@ -1522,7 +1524,7 @@ function renderLayerChips() {
     else L[k] = !L[k];
     renderLayerChips();
   });
-  $('skyBtn') && ($('skyBtn').onclick = () => skyFromEarth());
+  $('skyBtn') && ($('skyBtn').onclick = () => { if (innerWidth < 1100) Panels.close(); skyFromEarth(); });
 }
 
 // ---------- Time ----------
@@ -1628,8 +1630,8 @@ const Tour = {
   stops: ['milkyway', 'sun', 'con-Ori', 'betelgeuse', 'm42', 'pleiades', 'sirius', 'proxima', 'm1', 'crabpsr', 'm57', 'omegacen', 'sgra', 'lmc', 'm31', 'm87',
           'earth', 'moon', 'mars', 'ceres', 'jupiter', 'europa', 'saturn', 'titan', 'pluto', 'voyager1'],
   i: -1, timer: null, paused: false, active: false,
-  start() { this.stops = this.stops.filter(id => byId[id]); this.active = true; this.paused = false; $('tour').hidden = false; this.go(0); $('tourNext').focus(); },
-  stop() { this.active = false; clearTimeout(this.timer); $('tour').hidden = true; if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+  start() { this.stops = this.stops.filter(id => byId[id]); this.active = true; this.paused = false; $('tour').hidden = false; document.body.classList.add('touring'); Panels.close(); this.go(0); $('tourNext').focus(); },
+  stop() { this.active = false; clearTimeout(this.timer); $('tour').hidden = true; document.body.classList.remove('touring'); if ('speechSynthesis' in window) speechSynthesis.cancel(); },
   text(o) { const x = textFor(o); return `${x.kid} ${x.fact || ''}`.trim(); },
   go(i) {
     if (i < 0 || i >= this.stops.length) { this.stop(); return; }
@@ -1771,11 +1773,11 @@ function setMode(mode) {
 // Keep floating panels clear of the top bar and dock, whatever their height (languages, screen sizes).
 function watchLayout() {
   const root = document.documentElement, set = () => {
-    const top = $('topbar').getBoundingClientRect().bottom, dock = innerHeight - $('dock').getBoundingClientRect().top;
+    const top = $('topbar').getBoundingClientRect().bottom, dock = innerHeight - Math.min($('dock').getBoundingClientRect().top, $('rail').getBoundingClientRect().top + (innerWidth < 820 ? 0 : innerHeight));
     root.style.setProperty('--top', Math.round(top + 10) + 'px'); root.style.setProperty('--dock', Math.round(dock + 10) + 'px');
     moveDockIndicator();
   };
-  if ('ResizeObserver' in window) { const ro = new ResizeObserver(set); ro.observe($('topbar')); ro.observe($('dock')); }
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(set); ro.observe($('topbar')); ro.observe($('dock')); ro.observe($('rail')); }
   addEventListener('resize', set); set();
 }
 function moveDockIndicator() {
@@ -1828,6 +1830,7 @@ function onKey(e) {
   if (e.key === 'Escape') {
     if (document.querySelector('dialog[open]')) return;
     if (Intro.running) { Intro.finish(); return; }
+    if (Panels.cur) { Panels.close(); $('viewport').focus(); return; }
     if (!$('details').hidden) { closeDetails(); return; }
     if (Tour.active) { Tour.stop(); return; }
   }
@@ -1853,10 +1856,22 @@ function onKey(e) {
   const fn = map[e.key] || map[e.key.toLowerCase?.()];
   if (fn) { e.preventDefault(); fn(); }
 }
+/* One side panel at a time (Explore, Show, Time), so the 3D view never gets buried. */
+const Panels = {
+  ids: ['drawer', 'layersPanel', 'timePanel'], cur: null,
+  open(id) {
+    for (const p of this.ids) {
+      const on = p === id; $(p).classList.toggle('closed', !on);
+      document.querySelectorAll(`[aria-controls="${p}"]`).forEach(b => b.setAttribute('aria-expanded', on));
+    }
+    this.cur = id || null; document.body.classList.toggle('panel-open', !!id);
+  },
+  toggle(id) { this.open(this.cur === id ? null : id); },
+  close() { this.open(null); },
+};
 function openDrawer(force) {
-  const d = $('drawer'), open = force ?? d.classList.contains('closed');
-  d.classList.toggle('closed', !open); $('drawerToggle').setAttribute('aria-expanded', open);
-  document.body.classList.toggle('drawer-closed', !open);
+  const open = force ?? Panels.cur !== 'drawer';
+  if (open) Panels.open('drawer'); else if (Panels.cur === 'drawer') Panels.close();
 }
 
 /* =====================================================================
@@ -1913,6 +1928,15 @@ async function main() {
   for (const v of ['galaxy', 'solar', 'earth']) $('view-' + v).onclick = () => { if (Tour.active) Tour.stop(); setView(v, { animate: true }); };
   $('modeSimple').onclick = () => setMode('simple'); $('modeDetailed').onclick = () => setMode('detailed');
   $('drawerToggle').onclick = () => openDrawer();
+  $('layersBtn').onclick = () => Panels.toggle('layersPanel');
+  $('timeBtn').onclick = () => Panels.toggle('timePanel');
+  $('simDate').onclick = () => Panels.toggle('timePanel');
+  document.querySelectorAll('.panel [data-close]').forEach(b => b.onclick = () => { Panels.close(); $('viewport').focus(); });
+  $('search').addEventListener('focus', () => openDrawer(true));
+  $('search').addEventListener('input', () => openDrawer(true));
+  document.querySelectorAll('#timePanel [data-year]').forEach(b => b.onclick = () => { $('yearInput').value = b.dataset.year; $('goYear').click(); });
+  // clicking empty space closes a panel on smaller screens
+  $('viewport').addEventListener('pointerdown', () => { if (innerWidth < 1100 && Panels.cur) Panels.close(); });
   $('crumbs').onclick = e => { const b = e.target.closest('[data-crumb]'); if (b) goCrumb(b.dataset.crumb); };
   $('scaleMore').onclick = () => $('scaleDlg').showModal();
   $('helpBtn').onclick = () => $('helpDlg').showModal();
@@ -1926,7 +1950,6 @@ async function main() {
   $('introSkipRun').onclick = () => Intro.finish();
   addEventListener('keydown', onKey);
   addEventListener('resize', moveDockIndicator);
-  if (innerWidth < 820) openDrawer(false);
   watchLayout();
   if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => Tour.active && Tour.paint();
 
