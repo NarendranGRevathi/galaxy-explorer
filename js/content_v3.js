@@ -1,6 +1,6 @@
 /* Student-friendly text for objects added in version 3. [en, ta, hi, de, zh] */
-import { CONTENT } from './content.js?v=3.1.1';
-import { extend } from './i18n.js?v=3.1.1';
+import { CONTENT } from './content.js?v=3.1.2';
+import { extend } from './i18n.js?v=3.1.2';
 
 Object.assign(CONTENT, {
   lmc: {

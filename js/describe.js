@@ -3,7 +3,7 @@
    in the current language, for the thousands of objects that have no
    hand-written description (stars, Messier objects, constellations, moons).
    ===================================================================== */
-import { t, pick, num } from './i18n.js?v=3.1.1';
+import { t, pick, num } from './i18n.js?v=3.1.2';
 
 const LY_PER_PC = 3.26156;
 let CONS = {};   // abbr -> constellation record (names in 5 languages)

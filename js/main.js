@@ -14,17 +14,17 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js?v=3.1.1';
-import './i18n_v3.js?v=3.1.1';
-import { CONTENT } from './content.js?v=3.1.1';
-import './content_v3.js?v=3.1.1';
-import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js?v=3.1.1';
-import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js?v=3.1.1';
-import { createEarthView, SATS } from './earth.js?v=3.1.1';
-import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js?v=3.1.1';
-import { loadSkyData, buildSky, galaxyMesh } from './sky.js?v=3.1.1';
-import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js?v=3.1.1';
-import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js?v=3.1.1';
+import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js?v=3.1.2';
+import './i18n_v3.js?v=3.1.2';
+import { CONTENT } from './content.js?v=3.1.2';
+import './content_v3.js?v=3.1.2';
+import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js?v=3.1.2';
+import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js?v=3.1.2';
+import { createEarthView, SATS } from './earth.js?v=3.1.2';
+import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js?v=3.1.2';
+import { loadSkyData, buildSky, galaxyMesh } from './sky.js?v=3.1.2';
+import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js?v=3.1.2';
+import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js?v=3.1.2';
 
 /* =====================================================================
    MODULE 1 — CONFIG
@@ -1287,9 +1287,13 @@ function renderDetails() {
 function closeDetails() { $('details').hidden = true; State.selected = null; UI.renderList(); $('viewport').focus(); }
 
 // ---------- Selection, views & camera ----------
+let selectSeq = 0;   // only the most recent selection request may finish
 function select(id, { fly = false, quiet = false } = {}) {
   const o = byId[id]; if (!o) return;
-  if (!o.views.includes(State.view)) { setView(o.views[0], { animate: true }).then(() => { State.selected = id; renderDetails(); UI.renderList(); if (fly) flyTo(id); }); return; }
+  const seq = ++selectSeq;
+  if (!o.views.includes(State.view)) {
+    return setView(o.views[0], { animate: true }).then(() => { if (seq !== selectSeq || !o.views.includes(State.view)) return; State.selected = id; renderDetails(); UI.renderList(); if (fly) flyTo(id); });
+  }
   State.selected = id;
   if (o.type === 'constellation' && !Scene.layers.constellations) { Scene.layers.constellations = true; renderLayerChips(); }
   renderDetails(); UI.renderList();
@@ -1298,7 +1302,10 @@ function select(id, { fly = false, quiet = false } = {}) {
 }
 function flash(on) { $('flash').classList.toggle('on', on); }
 /** Animate the camera. target: Vector3, dist: number, dir: optional Vector3 (from target toward camera). */
+/** Stop the current camera flight. Anyone waiting for it is released, so nothing waits forever. */
+function cancelFly() { const f = State.fly; State.fly = null; f?.resolve?.(); }
 function tween({ target, dist, dir, dur = 1.8, follow }) {
+  cancelFly();   // a new flight replaces the old one, which counts as finished
   return new Promise(resolve => {
     const V = Scene.cur, ctl = Scene.controls;
     const dirFrom = V.camera.position.clone().sub(ctl.target).normalize();
@@ -1356,12 +1363,20 @@ function stepFollow() {
   }
   lastFollowPos = { id: o.id, view: State.view, p };
 }
-async function setView(view, { animate = false } = {}) {
-  if (view === State.view || State.busy) return;
+async function setView(view, opts = {}) {
+  // if a switch is already running, wait for it, then switch (never drop the request)
+  while (State.busy) await State.busy;
+  if (view === State.view) return;
+  let release; State.busy = new Promise(r => release = r);
+  // safety net: a switch can never block the app for more than 12 seconds
+  const guard = setTimeout(() => { cancelFly(); }, 12000);
+  try { await switchView(view, opts); }
+  finally { clearTimeout(guard); const b = State.busy; State.busy = null; flash(false); release(); }
+}
+async function switchView(view, { animate = false } = {}) {
   const from = State.view;
   const anim = animate && !reducedMotion && Scene.renderer;
-  State.busy = true;
-  try {
+  {
     if (anim) {
       if (from === 'galaxy' && view !== 'galaxy') {
         toast(t(view === 'earth' ? 'tr_toEarth' : 'tr_toSolar'), 2200);
@@ -1396,7 +1411,7 @@ async function setView(view, { animate = false } = {}) {
       if (view === 'solar') await tween({ target: new THREE.Vector3(), dist: 15, dir: new THREE.Vector3(0, 0.6, 0.8), dur: 2.2 });
       if (view === 'galaxy') await tween({ target: Scene.positionOf(byId.sun, 'galaxy', State.jd), dist: 120, dur: 2.2, follow: () => Scene.positionOf(byId.sun, 'galaxy', State.jd) });
     }
-  } finally { State.busy = false; flash(false); }
+  }
 }
 
 // ---------- Picking & labels ----------
@@ -1611,18 +1626,44 @@ function hasVoice() {
   const vs = speechSynthesis.getVoices(); if (!vs.length) return true;
   return vs.some(v => v.lang.toLowerCase().startsWith(getLang()));
 }
+let speechTimers = [], speechGen = 0;
+function stopSpeaking() {
+  speechGen++;                                   // events from older narrations are ignored from now on
+  speechTimers.forEach(clearTimeout); speechTimers = [];
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+/** Read text aloud. onEnd is called once when it finishes, fails, or takes far too long:
+ *  some browsers (Edge's online voices, Chrome's long-sentence cut-off) never report the end. */
 function speak(text, onEnd) {
-  if (!('speechSynthesis' in window) || !hasVoice()) { if (onEnd) setTimeout(onEnd, 2500 + text.length * 45); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = langInfo().speech; u.rate = 0.95;
-  const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(getLang())); if (v) u.voice = v;
-  if (onEnd) {
-    const start = Date.now(), minMs = 2500 + text.length * 45;
-    const done = () => { const left = minMs - (Date.now() - start); left > 0 && Date.now() - start < 1500 ? setTimeout(onEnd, left) : onEnd(); };
-    u.onend = done; u.onerror = done;
-  }
-  speechSynthesis.speak(u);
+  stopSpeaking();
+  const gen = speechGen, live = () => gen === speechGen;
+  let finished = false, started = false;
+  const start = Date.now(), minMs = 2500 + text.length * 45;
+  const finish = () => {
+    if (finished || !live()) return; finished = true;
+    speechTimers.forEach(clearTimeout); speechTimers = [];
+    if (onEnd) speechTimers.push(setTimeout(() => live() && onEnd(), Math.max(0, minMs - (Date.now() - start))));
+  };
+  if (!('speechSynthesis' in window) || !hasVoice()) { finish(); return; }
+  const giveUp = () => { if (!live()) return; speechSynthesis.cancel(); finish(); };
+  // watchdogs: the voice must start within 4 s, and finish within ~1.5× normal speaking time
+  speechTimers.push(setTimeout(() => { if (!started) giveUp(); }, 4000));
+  speechTimers.push(setTimeout(giveUp, 5000 + text.length * 110));
+  const parts = (text.match(/[^.!?।。！？]+[.!?।。！？]*\s*/g) || [text]).map(x => x.trim()).filter(Boolean);   // short pieces avoid the ~15 s cut-off
+  const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(getLang()));
+  const next = () => {
+    if (finished || !live()) return;
+    const part = parts.shift(); if (!part) return finish();
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = langInfo().speech; u.rate = 0.95; if (voice) u.voice = voice;
+    window.__gxUtterance = u;                    // keep a reference (Chrome can drop it and never fire onend)
+    u.onstart = () => { started = true; };
+    u.onend = () => live() && next();
+    u.onerror = e => { if (live() && e?.error !== 'interrupted' && e?.error !== 'canceled') giveUp(); };
+    speechSynthesis.speak(u);
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  };
+  next();
 }
 
 // ---------- Guided tour ----------
@@ -1630,8 +1671,8 @@ const Tour = {
   stops: ['milkyway', 'sun', 'con-Ori', 'betelgeuse', 'm42', 'pleiades', 'sirius', 'proxima', 'm1', 'crabpsr', 'm57', 'omegacen', 'sgra', 'lmc', 'm31', 'm87',
           'earth', 'moon', 'mars', 'ceres', 'jupiter', 'europa', 'saturn', 'titan', 'pluto', 'voyager1'],
   i: -1, timer: null, paused: false, active: false,
-  start() { this.stops = this.stops.filter(id => byId[id]); this.active = true; this.paused = false; $('tour').hidden = false; document.body.classList.add('touring'); Panels.close(); this.go(0); $('tourNext').focus(); },
-  stop() { this.active = false; clearTimeout(this.timer); $('tour').hidden = true; document.body.classList.remove('touring'); if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+  start() { if (!State.live || State.speedIdx !== 0) { Time.setSpeed(0); Time.goLive(); } this.stops = this.stops.filter(id => byId[id]); this.active = true; this.paused = false; $('tour').hidden = false; document.body.classList.add('touring'); Panels.close(); this.go(0); $('tourNext').focus(); },
+  stop() { this.active = false; clearTimeout(this.timer); $('tour').hidden = true; document.body.classList.remove('touring'); stopSpeaking(); },
   text(o) { const x = textFor(o); return `${x.kid} ${x.fact || ''}`.trim(); },
   go(i) {
     if (i < 0 || i >= this.stops.length) { this.stop(); return; }
@@ -1659,8 +1700,8 @@ const Tour = {
     $('tourPrev').onclick = () => this.go(Math.max(0, this.i - 1));
     $('tourStop').onclick = () => this.stop();
     $('tourPause').onclick = e => { this.paused = !this.paused; e.currentTarget.setAttribute('aria-pressed', this.paused); this.paint();
-      if (this.paused) { clearTimeout(this.timer); if ('speechSynthesis' in window) speechSynthesis.cancel(); } else this.go(this.i); };
-    $('tourVoice').onclick = e => { voiceOn = !voiceOn; e.currentTarget.setAttribute('aria-pressed', voiceOn); this.paint(); if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+      if (this.paused) { clearTimeout(this.timer); stopSpeaking(); } else this.go(this.i); };
+    $('tourVoice').onclick = e => { voiceOn = !voiceOn; e.currentTarget.setAttribute('aria-pressed', voiceOn); this.paint(); if (!voiceOn) stopSpeaking(); };
     if (!('speechSynthesis' in window)) { voiceOn = false; $('tourVoice').hidden = true; }
   },
 };
@@ -1814,7 +1855,7 @@ const Intro = {
     this.finish();
   },
   finish() {
-    this.running = false; if (Scene.controls) Scene.controls.autoRotate = false; State.fly = null; lsSet('gx-introSeen', '1');
+    this.running = false; if (Scene.controls) Scene.controls.autoRotate = false; cancelFly(); lsSet('gx-introSeen', '1');
     $('intro').hidden = true; document.body.classList.remove('cinema', 'titlecard'); $('introCaption').classList.remove('show');
     if (Scene.renderer && Scene.galaxy.camera.position.distanceTo(Scene.positionOf(byId.sun, 'galaxy', State.jd)) > 100) {
       const s = Scene.positionOf(byId.sun, 'galaxy', State.jd); Scene.controls.target.copy(s); Scene.galaxy.camera.position.copy(s).add(new THREE.Vector3(-8, 15, 21));
@@ -1969,7 +2010,7 @@ async function main() {
       else if (!Tooltip.owner) Tooltip.hide();
     });
     vp.addEventListener('pointerleave', () => { if (!Tooltip.owner) Tooltip.hide(); });
-    Scene.controls.addEventListener('start', () => { if (!Intro.running) State.fly = null; Scene.controls.autoRotate = false; });
+    Scene.controls.addEventListener('start', () => { if (!Intro.running) cancelFly(); Scene.controls.autoRotate = false; });
   }
   applyLanguage();
   document.body.dataset.view = 'galaxy';
@@ -2007,6 +2048,6 @@ async function main() {
     requestAnimationFrame(frame);
   }
   frame();
-  Object.assign(window, { GX: { CONFIG, CATALOG, DataService, Scene, State, select, flyTo, setView, applyLanguage, setMode, Earth, Live, Quiz, Intro, byId } });
+  Object.assign(window, { GX: { CONFIG, CATALOG, DataService, Scene, State, select, flyTo, setView, applyLanguage, setMode, Earth, Live, Quiz, Intro, byId, Tour, Time } });
 }
 main();
