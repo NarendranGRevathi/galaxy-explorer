@@ -7,8 +7,8 @@
      - CelesTrak orbit data (via the app's data layer) + satellite.js for space stations
    "Open in Google Earth" opens the same spot in the real Google Earth website.
    ===================================================================== */
-import { t, pick, num, getLang } from './i18n.js';
-import { CONTENT, CITIES, POPULAR_ROUTES } from './content.js';
+import { t, pick, num, getLang } from './i18n.js?v=3.1.1';
+import { CONTENT, CITIES, POPULAR_ROUTES } from './content.js?v=3.1.1';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/';

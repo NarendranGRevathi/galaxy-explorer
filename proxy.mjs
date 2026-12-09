@@ -14,7 +14,7 @@
  * Then open http://localhost:8080
  */
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -90,10 +90,17 @@ const server = http.createServer(async (req, res) => {
   const file = normalize(join(ROOT, rel));
   if (!file.startsWith(ROOT)) return send(res, 403, 'Forbidden');
   try {
+    const info = await stat(file);
+    const type = MIME[extname(file)] || 'application/octet-stream';
+    const gz = /text|json|javascript/.test(type) && /gzip/.test(req.headers['accept-encoding'] || '') && info.size > 1024;
+    // Browsers may keep a copy but must ask the server before using it ("no-cache").
+    // The tag changes whenever a file changes, so an update is never mixed with old cached files.
+    const etag = `"${info.size.toString(36)}-${Math.floor(info.mtimeMs).toString(36)}${gz ? '-gz' : ''}"`;
+    const extra = { 'Cache-Control': 'no-cache', ETag: etag, 'Last-Modified': info.mtime.toUTCString(), Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' }); return res.end(); }
     let data = await readFile(file);
-    const type = MIME[extname(file)] || 'application/octet-stream', extra = { 'Cache-Control': 'public, max-age=3600' };
-    // compress text files (the star catalogue shrinks from ~940 KB to ~300 KB)
-    if (/text|json|javascript/.test(type) && /gzip/.test(req.headers['accept-encoding'] || '') && data.length > 1024) { data = gzipSync(data); extra['Content-Encoding'] = 'gzip'; extra.Vary = 'Accept-Encoding'; }
+    // compress text files (the star catalogue shrinks from ~940 KB to ~350 KB)
+    if (gz) { data = gzipSync(data); extra['Content-Encoding'] = 'gzip'; }
     send(res, 200, data, type, extra);
   } catch { send(res, 404, 'Not found'); }
 });

@@ -78,6 +78,8 @@ git pull
 docker restart galaxy
 ```
 
+The server tells browsers to check for a newer copy of every file each time the page opens. A normal reload therefore always shows the latest version: when a file hasn't changed, the browser gets a quick "not modified" answer and doesn't download it again. When you change the scripts or styles, also raise the `?v=` number in `index.html` and in the `import` lines of `js/*.js`. That makes browsers holding very old copies fetch fresh ones.
+
 ### Rebuilding the data files (optional)
 
 The `data/` files are already built. To rebuild them, for example with a fainter star limit:

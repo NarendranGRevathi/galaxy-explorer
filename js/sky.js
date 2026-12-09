@@ -7,8 +7,8 @@
        that the list, search, labels and detail panel use
    ===================================================================== */
 import * as THREE from 'three';
-import { starFieldMaterial, constellationMaterial, galaxyTexture } from './fx.js';
-import { bvToTemp, tempRGB, starFacts, setConstellations } from './describe.js';
+import { starFieldMaterial, constellationMaterial, galaxyTexture } from './fx.js?v=3.1.1';
+import { bvToTemp, tempRGB, starFacts, setConstellations } from './describe.js?v=3.1.1';
 
 const KMS_TO_PCYR = 1.02271e-6;           // 1 km/s ≈ 1.0227 × 10⁻⁶ parsecs per year
 

@@ -14,17 +14,17 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js';
-import './i18n_v3.js';
-import { CONTENT } from './content.js';
-import './content_v3.js';
-import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js';
-import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js';
-import { createEarthView, SATS } from './earth.js';
-import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js';
-import { loadSkyData, buildSky, galaxyMesh } from './sky.js';
-import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js';
-import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js';
+import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js?v=3.1.1';
+import './i18n_v3.js?v=3.1.1';
+import { CONTENT } from './content.js?v=3.1.1';
+import './content_v3.js?v=3.1.1';
+import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js?v=3.1.1';
+import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js?v=3.1.1';
+import { createEarthView, SATS } from './earth.js?v=3.1.1';
+import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js?v=3.1.1';
+import { loadSkyData, buildSky, galaxyMesh } from './sky.js?v=3.1.1';
+import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js?v=3.1.1';
+import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js?v=3.1.1';
 
 /* =====================================================================
    MODULE 1 — CONFIG

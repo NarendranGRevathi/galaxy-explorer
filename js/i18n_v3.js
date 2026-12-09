@@ -1,6 +1,6 @@
 /* Version 3 interface text: explore categories, layers, intro, quiz, generated descriptions.
    Every entry is [English, Tamil, Hindi, German, Chinese]. */
-import { extend } from './i18n.js';
+import { extend } from './i18n.js?v=3.1.1';
 
 extend({
   // breadcrumb / places in the universe
