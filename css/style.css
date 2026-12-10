@@ -298,7 +298,12 @@ kbd{background:#1b2540;border:1px solid #3a4a72;border-radius:6px;padding:1px 7p
 #tooltip{position:fixed;z-index:70;max-width:320px;background:rgba(10,16,34,.95);border:1px solid var(--edge-2);color:#fff;font-size:13.5px;padding:6px 10px;border-radius:10px;pointer-events:none;box-shadow:0 6px 24px #0009}
 
 /* ---------- earth panel (from v2) ---------- */
-.etabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ehead{display:flex;align-items:flex-start;gap:6px}
+.etabs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.etoggle{flex:none;width:38px;min-height:38px;border-radius:50%;font-size:16px}
+.epane{margin-top:10px}
+@media (min-width:761px){ #earthPanel.collapsed{bottom:auto;overflow:hidden} }
+#earthPanel{transition:max-height .35s var(--ease)}
 .epane form{display:grid;gap:6px;margin:6px 0}
 .epane label{font-size:14px;color:var(--muted)}
 .erow{display:flex!important;gap:6px} .erow input{flex:1}
@@ -371,6 +376,14 @@ body.earthmode #hud{display:none}
   #simDateSub{display:none}
   .panel,.panel:not(#drawer),#earthPanel{left:8px;right:8px;width:auto;top:auto;bottom:var(--dock);max-height:min(64vh,calc(100% - var(--top) - var(--dock)));height:auto}
   #drawer{height:min(64vh,calc(100% - var(--top) - var(--dock)))}
+  #earthPanel{padding:8px 8px 10px;max-height:min(52vh,calc(100% - var(--top) - var(--dock)))}
+  #earthPanel.collapsed{padding:6px 6px;overflow:hidden}
+  .maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100% - 20px)}
+  .ehead{align-items:center}
+  .etabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .etabs .chip{flex:none;min-height:36px;font-size:13.5px;padding:4px 12px}
+  #earthPanel .satcard,#earthPanel .placecard{padding:8px 10px;margin:8px 0}
+  #earthPanel .satcard p{font-size:14px}
   .panel.closed{transform:translateY(24px)}
   #details{top:auto;bottom:var(--dock);left:8px;right:8px;width:auto;max-height:min(50vh,calc(100% - var(--top) - var(--dock)))}
   body.panel-open #details{visibility:hidden}

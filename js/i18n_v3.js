@@ -1,6 +1,6 @@
 /* Version 3 interface text: explore categories, layers, intro, quiz, generated descriptions.
    Every entry is [English, Tamil, Hindi, German, Chinese]. */
-import { extend } from './i18n.js?v=3.1.2';
+import { extend } from './i18n.js?v=3.1.3';
 
 extend({
   // breadcrumb / places in the universe
@@ -157,6 +157,8 @@ extend({
   o_1y: ['One year', 'ஒரு ஆண்டு', 'एक साल', 'Ein Jahr', '一年'],
   // misc UI
   onboardTip: ['Tip: press 🔭 Explore or type in the search box to find anything. Drag to turn, scroll to zoom, click a name to learn about it.', 'குறிப்பு: எதையும் கண்டுபிடிக்க 🔭 ஆராய் பொத்தானை அழுத்தவும் அல்லது தேடல் பெட்டியில் தட்டச்சு செய்யவும். திருப்ப இழுக்கவும், பெரிதாக்க உருட்டவும், அறிய ஒரு பெயரைக் கிளிக் செய்யவும்.', 'सुझाव: कुछ भी ढूँढने के लिए 🔭 खोजें दबाएँ या खोज बॉक्स में लिखें। घुमाने के लिए खींचें, ज़ूम के लिए स्क्रॉल करें, जानने के लिए किसी नाम पर क्लिक करें।', 'Tipp: Mit 🔭 Entdecken oder dem Suchfeld findest du alles. Ziehen zum Drehen, Scrollen zum Zoomen, auf einen Namen klicken für Infos.', '提示：点击 🔭 探索 或在搜索框输入即可找到任何天体。拖动旋转，滚轮缩放，点击名字了解详情。'],
+  e_min: ['Fold the panel to see more of Earth', 'பூமியை அதிகம் பார்க்க பலகையை மடக்கு', 'पृथ्वी को ज़्यादा देखने के लिए पैनल छोटा करें', 'Bereich einklappen, um mehr von der Erde zu sehen', '收起面板，看到更多地球'],
+  e_max: ['Open the panel', 'பலகையைத் திற', 'पैनल खोलें', 'Bereich öffnen', '展开面板'],
   rl_time: ['Time', 'நேரம்', 'समय', 'Zeit', '时间'],
   rl_tour: ['Tour', 'பயணம்', 'टूर', 'Tour', '导览'],
   tp_hint: ['Travel through time: watch planets orbit and stars drift. Try a quick jump below.', 'காலத்தில் பயணிக்கவும்: கோள்கள் சுற்றுவதையும் விண்மீன்கள் நகர்வதையும் பாருங்கள். கீழே ஒரு விரைவுத் தாவலை முயற்சிக்கவும்.', 'समय में यात्रा करें: ग्रहों को घूमते और तारों को खिसकते देखें। नीचे एक झटपट छलांग आज़माएँ।', 'Reise durch die Zeit: Sieh Planeten kreisen und Sterne wandern. Probier unten einen Sprung.', '穿越时间：观看行星公转、恒星漂移。试试下面的快速跳转。'],

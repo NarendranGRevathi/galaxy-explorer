@@ -14,17 +14,17 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js?v=3.1.2';
-import './i18n_v3.js?v=3.1.2';
-import { CONTENT } from './content.js?v=3.1.2';
-import './content_v3.js?v=3.1.2';
-import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js?v=3.1.2';
-import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js?v=3.1.2';
-import { createEarthView, SATS } from './earth.js?v=3.1.2';
-import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js?v=3.1.2';
-import { loadSkyData, buildSky, galaxyMesh } from './sky.js?v=3.1.2';
-import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js?v=3.1.2';
-import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js?v=3.1.2';
+import { LANGS, t, pick, num, getLang, setLang, langInfo, applyStatic } from './i18n.js?v=3.1.3';
+import './i18n_v3.js?v=3.1.3';
+import { CONTENT } from './content.js?v=3.1.3';
+import './content_v3.js?v=3.1.3';
+import { GLOSSARY, TYPES, FILTERS, CATALOG, NEARBY_FALLBACK, EXO_FALLBACK, ELEMENTS, HALLEY, VOYAGER1, FACTS } from './catalog.js?v=3.1.3';
+import { surfaceTexture, ringTexture, drawPortrait, drawCompare } from './textures.js?v=3.1.3';
+import { createEarthView, SATS } from './earth.js?v=3.1.3';
+import { createPost, sunMaterial, coronaSprite, atmosphereMesh, earthMaterial, orbitTrailMaterial, beltPoints, cometTail, galaxyTexture } from './fx.js?v=3.1.3';
+import { loadSkyData, buildSky, galaxyMesh } from './sky.js?v=3.1.3';
+import { describe, generatedFacts, conName, tempRGB, bvToTemp, fmtLy } from './describe.js?v=3.1.3';
+import { MOONS, DWARFS, DWARF_TEXT } from './solar_data.js?v=3.1.3';
 
 /* =====================================================================
    MODULE 1 — CONFIG

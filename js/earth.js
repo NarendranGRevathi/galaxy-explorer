@@ -7,8 +7,8 @@
      - CelesTrak orbit data (via the app's data layer) + satellite.js for space stations
    "Open in Google Earth" opens the same spot in the real Google Earth website.
    ===================================================================== */
-import { t, pick, num, getLang } from './i18n.js?v=3.1.2';
-import { CONTENT, CITIES, POPULAR_ROUTES } from './content.js?v=3.1.2';
+import { t, pick, num, getLang } from './i18n.js?v=3.1.3';
+import { CONTENT, CITIES, POPULAR_ROUTES } from './content.js?v=3.1.3';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/';
@@ -104,15 +104,21 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
   const satrecs = {}; let lastTrack = 0, lastNight = 0;
   const layersOn = { sat: true, streets: false, roads: true, labels: true, night: true };
   let place = null;   // { name, lat, lon }
+  // On phones the tools start folded to one row of tabs, so the globe gets the screen.
+  let collapsed = matchMedia('(max-width: 760px)').matches;
 
   // ---------- panel (re-rendered on language change) ----------
   function render() {
     const tabs = ['explore', 'routes', 'flights', 'sats', 'layers'];
     const tabKey = { explore: 'eExplore', routes: 'eRoutes', flights: 'eFlights', sats: 'eSats', layers: 'eLayers' };
     const cityOpts = sel => CITIES.map(c => `<option value="${c[0]}"${c[0] === sel ? ' selected' : ''}>${esc(pick(c[3]))}</option>`).join('');
+    panelEl.classList.toggle('collapsed', collapsed);
     panelEl.innerHTML = `
-      <div class="etabs" role="tablist">${tabs.map(k => `<button role="tab" class="chip" id="etab-${k}" aria-selected="${k === tab}" aria-pressed="${k === tab}" data-etab="${k}">${t(tabKey[k])}</button>`).join('')}</div>
-      <div class="epane" role="tabpanel" aria-labelledby="etab-${tab}">
+      <div class="ehead">
+        <div class="etabs" role="tablist">${tabs.map(k => `<button role="tab" class="chip" id="etab-${k}" aria-selected="${k === tab && !collapsed}" aria-pressed="${k === tab && !collapsed}" data-etab="${k}">${t(tabKey[k])}</button>`).join('')}</div>
+        <button class="btn icon etoggle" id="eToggle" aria-expanded="${!collapsed}" aria-label="${t(collapsed ? 'e_max' : 'e_min')}" title="${t(collapsed ? 'e_max' : 'e_min')}">${collapsed ? '▴' : '▾'}</button>
+      </div>
+      <div class="epane" role="tabpanel" aria-labelledby="etab-${tab}"${collapsed ? ' hidden' : ''}>
       ${tab === 'explore' ? `
         <form id="eSearchForm" class="erow"><label class="sr-only" for="eQ">${t('eSearch')}</label>
           <input id="eQ" type="search" placeholder="${t('eSearchPh')}" autocomplete="off"><button class="btn primary" type="submit">${t('eSearch')}</button></form>
@@ -172,7 +178,11 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
   }
 
   function wire() {
-    panelEl.querySelectorAll('[data-etab]').forEach(b => b.onclick = () => { tab = b.dataset.etab; render(); panelEl.querySelector(`#etab-${tab}`)?.focus(); });
+    panelEl.querySelectorAll('[data-etab]').forEach(b => b.onclick = () => {
+      // tapping the open tab again folds the panel; any other tab opens it
+      if (tab === b.dataset.etab && !collapsed) collapsed = true; else { tab = b.dataset.etab; collapsed = false; }
+      render(); panelEl.querySelector(`#etab-${tab}`)?.focus(); });
+    panelEl.querySelector('#eToggle').onclick = () => { collapsed = !collapsed; render(); panelEl.querySelector('#eToggle')?.focus(); };
     panelEl.querySelector('[role=tablist]').onkeydown = e => {
       const btns = [...panelEl.querySelectorAll('[data-etab]')], i = btns.findIndex(b => b.dataset.etab === tab);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); tab = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length].dataset.etab; render(); panelEl.querySelector(`#etab-${tab}`)?.focus(); }
@@ -238,7 +248,7 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
     const raster = (tiles, attribution, maxzoom = 19) => ({ type: 'raster', tiles: [tiles], tileSize: 256, maxzoom, attribution });
     try {
       map = new maplibregl.Map({
-        container: mapEl, center: [78, 20], zoom: 1.6, attributionControl: { compact: true },
+        container: mapEl, center: [78, 20], zoom: fitZoom(), attributionControl: { compact: true },
         style: {
           version: 8, projection: { type: 'globe' },
           sources: {
@@ -268,10 +278,13 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
       map.on('style.load', () => {
         try { map.setProjection({ type: 'globe' }); } catch {}
-        ready = true; mapEl.querySelector('#eLoadingMsg')?.remove(); applyLayers(); tick(true);
+        ready = true; mapEl.querySelector('#eLoadingMsg')?.remove();
+        // credits start folded behind the (i) button so they don't cover the globe
+        mapEl.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); updatePadding(); map.jumpTo({ zoom: fitZoom() }); applyLayers(); tick(true);
       });
       map.on('click', async e => {
         const { lat, lng } = e.lngLat;
+        if (collapsed || tab !== 'explore') { collapsed = false; tab = 'explore'; render(); }
         showPlace({ name: `${lat.toFixed(3)}°, ${lng.toFixed(3)}°`, lat, lon: lng });
         try {
           const r = await nominatim(`reverse?lat=${lat}&lon=${lng}&zoom=10`);
@@ -284,6 +297,25 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
       console.warn('Map failed', err); failed = true; mapEl.innerHTML = `<div class="nomap">${t('eNoMap')}</div>`;
     }
   }
+  // Zoom at which the whole globe fits the free part of the screen (≈ 512·2^z/π px across).
+  function fitZoom() {
+    const r = mapEl.getBoundingClientRect(), pad = freeArea();
+    const free = Math.min(r.width - pad.left - pad.right, r.height - pad.top - pad.bottom);
+    return Math.max(0.2, Math.min(2.2, Math.log2(Math.max(160, free) * 0.82 * Math.PI / 512)));
+  }
+  // The part of the map not covered by the top bar, the tools panel and the bottom controls.
+  function freeArea() {
+    const css = getComputedStyle(document.documentElement), px = v => parseFloat(css.getPropertyValue(v)) || 0;
+    const top = px('--top'), bottom = px('--dock');
+    if (panelEl.hidden) return { top, bottom, left: 0, right: 0 };
+    const pr = panelEl.getBoundingClientRect(), phone = matchMedia('(max-width: 760px)').matches;
+    return phone ? { top, bottom: Math.max(bottom, innerHeight - pr.top), left: 0, right: 0 } : { top, bottom, left: pr.right, right: 0 };
+  }
+  // keep the globe (and every fly-to) centred in the free area
+  function updatePadding() { if (map) map.setPadding(freeArea()); }
+  if ('ResizeObserver' in window) new ResizeObserver(() => updatePadding()).observe(panelEl);
+  addEventListener('resize', () => updatePadding());
+
   function applyLayers() {
     if (!ready) return;
     for (const k of ['sat', 'streets', 'roads', 'labels', 'night']) map.setLayoutProperty(k, 'visibility', layersOn[k] ? 'visible' : 'none');
@@ -399,7 +431,7 @@ export function createEarthView({ mapEl, panelEl, getJD, getTLE, announce }) {
   }
 
   return {
-    show() { mapEl.hidden = false; panelEl.hidden = false; init(); render(); setTimeout(() => map?.resize(), 50); },
+    show() { mapEl.hidden = false; panelEl.hidden = false; init(); render(); setTimeout(() => { map?.resize(); updatePadding(); }, 50); },
     hide() { mapEl.hidden = true; panelEl.hidden = true; },
     relabel() { if (!panelEl.hidden) render(); for (const id in markers) markers[id].getElement().lastChild.textContent = ' ' + pick(CONTENT[id].n); },
     tick,
